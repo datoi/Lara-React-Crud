@@ -153,26 +153,49 @@ class FlittService
      */
     public function createCheckoutToken(Order $order, ?string $lang = null, string $stage = 'full'): ?string
     {
+        $reference = $this->newReference($order, $stage);
+        $label = ['deposit' => ' (first 50%)', 'balance' => ' (second 50%)'][$stage] ?? '';
+
+        $token = $this->requestToken(
+            $reference,
+            $this->minorUnits($order, $stage),
+            "Kere order {$order->order_number}{$label}",
+            // Carries the id as well as the number: the completion page confirms
+            // through /api/orders/{id}/verify-payment, which is keyed by id.
+            '/checkout/complete?order='.$order->order_number.'&id='.$order->id,
+            $lang,
+        );
+
+        if ($token === null || ! $this->rememberAttempt($order, $reference)) {
+            return null;
+        }
+
+        return $token;
+    }
+
+    /**
+     * A checkout token for any payment Kere takes: a customer's order, or a
+     * tailor's listing fees (ListingFees). The reference is the gateway's id
+     * for this attempt; the callback is routed by it. Returns null when Flitt
+     * is not configured, refused, or could not be reached.
+     */
+    public function requestToken(string $reference, int $amountMinor, string $description, string $returnPath, ?string $lang = null): ?string
+    {
         if (! $this->isConfigured()) {
             Log::error('Flitt is not configured — set FLITT_MERCHANT_ID and FLITT_SECRET_KEY.');
 
             return null;
         }
 
-        $reference = $this->newReference($order, $stage);
-        $label = ['deposit' => ' (first 50%)', 'balance' => ' (second 50%)'][$stage] ?? '';
-
         $params = [
             'order_id'            => $reference,
             'merchant_id'         => $this->merchantId,
-            'order_desc'          => "Kere order {$order->order_number}{$label}",
-            'amount'              => $this->minorUnits($order, $stage),
+            'order_desc'          => $description,
+            'amount'              => $amountMinor,
             'currency'            => 'GEL',
             'lang'                => $this->languageFor($lang),
             'server_callback_url' => url('/api/payments/flitt/callback'),
-            // Carries the id as well as the number: the completion page confirms
-            // through /api/orders/{id}/verify-payment, which is keyed by id.
-            'response_url'        => url('/checkout/complete?order='.$order->order_number.'&id='.$order->id),
+            'response_url'        => url($returnPath),
         ];
         $params['signature'] = $this->signature($params);
 
@@ -181,7 +204,7 @@ class FlittService
                 'request' => $params,
             ]);
         } catch (\Throwable $e) {
-            Log::error("Flitt token request failed for {$order->order_number}: ".$e->getMessage());
+            Log::error("Flitt token request failed for {$reference}: ".$e->getMessage());
 
             return null;
         }
@@ -189,12 +212,8 @@ class FlittService
         $body = $response->json('response', []);
 
         if (($body['response_status'] ?? null) !== 'success' || empty($body['token'])) {
-            Log::error("Flitt token rejected for {$order->order_number}: ".$response->body());
+            Log::error("Flitt token rejected for {$reference}: ".$response->body());
 
-            return null;
-        }
-
-        if (! $this->rememberAttempt($order, $reference)) {
             return null;
         }
 

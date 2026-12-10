@@ -13,6 +13,8 @@ import type { AuthUser } from '../hooks/useAuth';
 const TAILOR_PAGES = new Set([
     '/tailor-dashboard', '/about', '/partners', '/become-a-tailor',
     '/terms', '/privacy', '/refund-policy',
+    // Where Flitt returns a tailor who paid listing fees (PaymentComplete).
+    '/checkout/complete',
 ]);
 
 export const TAILOR_HOME = '/tailor-dashboard';

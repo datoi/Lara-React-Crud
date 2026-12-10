@@ -140,6 +140,7 @@ The support form sends its email through the queue. To deliver those emails loca
 | Card payments | Starting a payment fails with an error | `FLITT_MERCHANT_ID` and `FLITT_SECRET_KEY` (use test credentials) |
 | File uploads | Stored in `storage/app` on your machine | the `R2_*` variables |
 | Custom orders from the design studio | Paused | `CUSTOM_ORDERS_OPEN=true`, once the terms cover them |
+| Monthly listing fees for tailors' products | Off: nothing is shown or charged | `LISTING_FEES_ON=true` (and `LISTING_FEE`, default 5), once the tailor agreement includes the fee |
 
 If your `.env` does hold live credentials, start the server with `MAIL_MAILER=log SMSOFFICE_KEY= php artisan serve --no-reload` while testing, so no real email or SMS is sent.
 
@@ -186,6 +187,7 @@ All settings come from `.env`. See [`.env.example`](.env.example) for the full l
 | `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_PUBLIC_URL` | Object storage for uploads. Without `R2_BUCKET`, files stay on the local disk. |
 | `SHIPPING_COST` | Flat shipping per order in ₾ (default 15) |
 | `CUSTOM_ORDERS_OPEN` | Whether the design studio takes orders (default `false`: paused until the terms cover custom orders) |
+| `LISTING_FEES_ON`, `LISTING_FEE` | Monthly listing fees for tailors' products (default off; ₾5 per product per month) |
 
 ## Project structure
 

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use App\Models\User;
+use App\Services\ListingFees;
 
 class Product extends Model
 {
@@ -25,7 +26,16 @@ class Product extends Model
         'is_customizable'       => 'boolean',
         'is_featured'           => 'boolean',
         'price'                 => 'float',
+        'listed_until'          => 'datetime',
+        'listing_reminded_for'  => 'datetime',
+        'listing_lapse_told_for' => 'datetime',
     ];
+
+    /**
+     * Listing-fee bookkeeping (App\Services\ListingFees): set only by a paid
+     * listing fee, never by a request, and not part of a public product.
+     */
+    protected $hidden = ['listed_until', 'listing_reminded_for', 'listing_lapse_told_for'];
 
     public function category(): BelongsTo
     {
@@ -41,12 +51,15 @@ class Product extends Model
      * Products a customer can see and buy: Kere's own (no tailor) or a tailor's
      * who can take work, the same rule as User::canTakeWork(). A pending,
      * rejected or suspended tailor's products are off sale, since nobody would
-     * ever make the order (QA_REPORT.md QA-04).
+     * ever make the order (QA_REPORT.md QA-04). While listing fees are on, a
+     * tailor's product is also on sale only for the months it is paid for.
      */
     public function scopeOnSale(Builder $query): Builder
     {
         return $query->where(fn (Builder $q) => $q->whereNull('tailor_id')
-            ->orWhereHas('tailor', fn (Builder $t) => $t->ableToTakeWork()));
+            ->orWhere(fn (Builder $t) => $t
+                ->whereHas('tailor', fn (Builder $u) => $u->ableToTakeWork())
+                ->when(ListingFees::enabled(), fn (Builder $p) => $p->where('listed_until', '>', now()))));
     }
 
     /**

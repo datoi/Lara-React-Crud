@@ -20,6 +20,10 @@ import { getAuthToken } from '../hooks/useAuth';
  * is retried a few times before the page settles on it. Landing on "not
  * confirmed" for a payment that has in fact gone through is the one outcome
  * worth spending a few seconds to avoid.
+ *
+ * A tailor paying listing fees returns here too (`?listing=LST-…`); that
+ * payment is checked through the tailor's own endpoint and leads back to the
+ * tailor's dashboard.
  */
 
 type State = 'checking' | 'paid' | 'pending' | 'unknown';
@@ -40,6 +44,7 @@ export default function PaymentComplete() {
 
     const orderId = params.get('id');
     const orderNumber = params.get('order');
+    const listingNumber = params.get('listing');
 
     const confirm = useCallback(async () => {
         // "Check again" unmounts itself by switching to 'checking', but two
@@ -55,7 +60,7 @@ export default function PaymentComplete() {
         // new tab — which a bank's 3-D Secure app commonly does on mobile —
         // lands here signed out. Nothing is lost, the callback settles the
         // order, but this page cannot say so and must offer the way back in.
-        if (!token || !orderId) {
+        if (!token || (!orderId && !listingNumber)) {
             setState('unknown');
             inFlight.current = false;
             return;
@@ -65,7 +70,10 @@ export default function PaymentComplete() {
 
         for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
             try {
-                const res = await fetch(`/api/orders/${orderId}/verify-payment`, {
+                const url = listingNumber
+                    ? `/api/tailor/listing-fees/${encodeURIComponent(listingNumber)}/verify`
+                    : `/api/orders/${orderId}/verify-payment`;
+                const res = await fetch(url, {
                     method: 'POST',
                     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
                 });
@@ -91,7 +99,7 @@ export default function PaymentComplete() {
 
         setState('pending');
         inFlight.current = false;
-    }, [orderId]);
+    }, [orderId, listingNumber]);
 
     useEffect(() => {
         if (started.current) return;
@@ -115,7 +123,9 @@ export default function PaymentComplete() {
 
     const body = {
         checking: t('payment.checkingBody'),
-        paid: stage === 'deposit'
+        paid: listingNumber
+            ? t('listingFees.paidBody')
+            : stage === 'deposit'
             ? t(madeNew ? 'payment.paidBodyDepositMade' : 'payment.paidBodyDeposit')
             : stage === 'balance'
               ? t(madeNew ? 'payment.paidBodyBalanceMade' : 'payment.paidBodyBalance')
@@ -145,10 +155,10 @@ export default function PaymentComplete() {
                     <p className="mt-3 text-[14px] leading-relaxed text-[var(--kd-body)]">{body}</p>
                 </div>
 
-                {orderNumber && (
+                {(orderNumber || listingNumber) && (
                     <p className="mt-5 text-[13px] text-[var(--kd-muted)]">
-                        {t('payment.orderLabel')}{' '}
-                        <span className="font-medium text-[var(--kd-ink)]">{orderNumber}</span>
+                        {t(listingNumber ? 'listingFees.paymentLabel' : 'payment.orderLabel')}{' '}
+                        <span className="font-medium text-[var(--kd-ink)]">{listingNumber ?? orderNumber}</span>
                     </p>
                 )}
 
@@ -160,20 +170,20 @@ export default function PaymentComplete() {
                     {/* Signed out, "my orders" only bounces off the route guard,
                         so the way back in is the offer that makes sense here. */}
                     {state === 'unknown' && (
-                        <Link to="/login/customer" className="w-full">
+                        <Link to={listingNumber ? '/login/tailor' : '/login/customer'} className="w-full">
                             <Button className="w-full">{t('payment.signIn')}</Button>
                         </Link>
                     )}
 
                     {(state === 'paid' || state === 'pending') && (
-                        <Link to="/customer-dashboard" className="w-full">
+                        <Link to={listingNumber ? '/tailor-dashboard' : '/customer-dashboard'} className="w-full">
                             <Button variant={state === 'paid' ? 'default' : 'outline'} className="w-full">
-                                {t('payment.viewOrders')}
+                                {t(listingNumber ? 'listingFees.backToDashboard' : 'payment.viewOrders')}
                             </Button>
                         </Link>
                     )}
 
-                    {shopOpen() && <Link
+                    {shopOpen() && !listingNumber && <Link
                         to="/marketplace"
                         className="text-[14px] text-[var(--kd-body)] underline underline-offset-4 transition-colors duration-150 hover:text-[var(--kd-burgundy)]"
                     >

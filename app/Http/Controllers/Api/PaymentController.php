@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Mail\NewOrderAlert;
 use App\Mail\OrderConfirmation;
 use App\Models\KereNotification;
+use App\Models\ListingPayment;
 use App\Models\Order;
 use App\Models\OrderPayment;
 use App\Models\User;
 use App\Services\FlittService;
+use App\Services\ListingFees;
 use App\Services\Notifier;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -188,6 +190,22 @@ class PaymentController extends Controller
         // in the older tab sends a superseded reference, and that payment is
         // just as real as one on the latest attempt.
         $reference = (string) ($data['order_id'] ?? '');
+
+        // A tailor's listing fees (ListingFees), not a customer's order.
+        if (str_starts_with($reference, 'LST-')) {
+            $payment = ListingPayment::where('reference', $reference)->first();
+            if (! $payment) {
+                Log::warning('Flitt callback for unknown listing payment', ['order_id' => $reference]);
+
+                return response()->json(['status' => 'ignored'], 200);
+            }
+            if (($data['order_status'] ?? null) === 'approved') {
+                app(ListingFees::class)->settle($payment, $data);
+            }
+
+            return response()->json(['status' => 'ok'], 200);
+        }
+
         $order     = Order::where('order_number', $this->flitt->orderNumberFor($reference))->first();
 
         if (! $order) {

@@ -131,4 +131,11 @@ return [
     // saving. The SPA reads the same switch from a meta tag in app.blade.php.
     'custom_orders_open' => (bool) env('CUSTOM_ORDERS_OPEN', false),
 
+    // Monthly listing fees for tailors' ready-made products (App\Services\
+    // ListingFees). Built but off: the tailor agreement does not yet include
+    // the fee, and /partners still says joining is free. While off, nothing
+    // about it is shown and every product is on sale as before.
+    'listing_fees_on' => (bool) env('LISTING_FEES_ON', false),
+    'listing_fee' => (int) env('LISTING_FEE', 5),
+
 ];

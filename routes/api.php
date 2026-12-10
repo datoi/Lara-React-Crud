@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ListingFeeController;
 use App\Http\Controllers\Api\CustomerMeasurementController;
 use App\Http\Controllers\Api\CustomerOnboardingController;
 use App\Http\Controllers\Api\CustomerOrderController;
@@ -97,6 +98,13 @@ Route::middleware(['auth.bearer', 'throttle:60,1,api-reads'])->group(function ()
 Route::middleware(['auth.bearer', 'role:customer', 'throttle:40,1,api-payments'])->group(function () {
     Route::post('/orders/{id}/pay', [PaymentController::class, 'pay']);
     Route::post('/orders/{id}/verify-payment', [PaymentController::class, 'verify']);
+});
+
+// ─── Tailor listing fees (App\Services\ListingFees; off unless LISTING_FEES_ON) ─
+Route::middleware(['auth.bearer', 'tailor.active', 'throttle:40,1,api-listing-fees'])->group(function () {
+    Route::get('/tailor/listing-fees', [ListingFeeController::class, 'index']);
+    Route::post('/tailor/listing-fees/checkout', [ListingFeeController::class, 'checkout']);
+    Route::post('/tailor/listing-fees/{number}/verify', [ListingFeeController::class, 'verify']);
 });
 
 // ─── Customer uploads ─────────────────────────────────────────────────────────

@@ -1427,6 +1427,28 @@
         "loadFailed": "Your answers couldn't be loaded.",
         "retry": "Try again"
     },
+    "listingFees": {
+        "title": "Monthly listing fees",
+        "intro": "Each product is on sale for ₾{{fee}} a month, counted from the day it was uploaded. You can renew up to {{days}} days before a month ends; an unpaid product leaves the shop and returns as soon as it's paid.",
+        "state_unpaid": "Not on sale — unpaid",
+        "state_active": "On sale until {{date}}",
+        "state_due_soon": "On sale until {{date}} — renew",
+        "state_lapsed": "Off sale — unpaid",
+        "dueTotal_one": "{{count}} product due · ₾{{amount}}",
+        "dueTotal_other": "{{count}} products due · ₾{{amount}}",
+        "payBtn": "Pay ₾{{amount}}",
+        "paying": "Opening the payment page…",
+        "nothingDue": "Nothing is due right now.",
+        "loadFailed": "Your listing fees couldn't be loaded.",
+        "retry": "Try again",
+        "payFailed": "The payment couldn't be started. Try again shortly.",
+        "errorOff": "Listing fees aren't in use yet.",
+        "errorNotDue": "Some of these products can't be paid for right now.",
+        "errorNothingDue": "Nothing is due right now.",
+        "paidBody": "Payment received. Your products are on sale for another month.",
+        "backToDashboard": "Back to your dashboard",
+        "paymentLabel": "Payment"
+    },
     "measurementGuide": {
         "title": "Measurement Guide",
         "tabChest": "Chest",

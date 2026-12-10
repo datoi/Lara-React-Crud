@@ -9,6 +9,7 @@ import { AvailableDesigns } from '../components/tailor/AvailableDesigns';
 import { SentEstimates } from '../components/tailor/SentEstimates';
 import { OrderTabs, type OrderTab } from '../components/tailor/OrderTabs';
 import { ProductManager, type TailorProductFull } from '../components/tailor/ProductManager';
+import { ListingFeesCard } from '../components/tailor/ListingFeesCard';
 import { TailorProfileEditor } from '../components/tailor/TailorProfileEditor';
 import { WorkPreferencesCard } from '../components/tailor/WorkPreferencesCard';
 import { OnboardingPanel } from '../components/tailor/OnboardingPanel';
@@ -289,6 +290,9 @@ export default function TailorDashboard() {
                 {!loadingProducts && !setupComplete && (
                     <OnboardingPanel profileComplete={profileComplete} productsCount={products.length} onAddProduct={() => document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth' })} onEditProfile={scrollToProfile} />
                 )}
+
+                {/* ── Monthly listing fees: shows nothing while they are off ── */}
+                {!loadingProducts && <ListingFeesCard refreshKey={products.length} />}
 
                 {/* ── Products ── */}
                 {!loadingOrders && (

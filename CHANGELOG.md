@@ -6,6 +6,23 @@ Kere deploys continuously from `main`, so entries are dated (`YYYY-MM-DD`) rathe
 
 Until 2026-10-04 this history lived in the README as its "Project Evolution & Logic Log". It moved here with its wording intact, except that entries are now strictly newest first, headings share one style, and five "the entry above/below" references now name the entry they mean, since the new order would have made them wrong.
 
+## 2026-12-10 — Monthly listing fees for tailors' products, built and switched off
+
+**What was done** (the owner's request: "5 lari per month for each product", each from its own upload date; built but not active):
+- **The engine**, `App\Services\ListingFees`, behind `LISTING_FEES_ON` (default off) and `LISTING_FEE` (default 5). While on, a tailor's product is on sale only while its paid month runs (`products.listed_until`, read by `Product::onSale()`), so the catalogue, product pages, bag, sitemap and "is the shop open" all follow it. Kere's own products need no fee. The first month is paid at upload, so each product's months run from its upload date; renewing up to three days early keeps that date; a product that lapsed starts its next month on the day it is paid again, so no tailor pays for days off sale.
+- **One payment for everything due.** `ListingFeesCard` on the tailor dashboard lists each product (not on sale, on sale until a date, renew, off sale) and the total due, paid in one Flitt checkout (`POST /tailor/listing-fees/checkout`). The callback routes `LST-` references to `ListingFees::settle()`, which credits a payment once, checks its amount and currency, and records each month bought (`listing_payments`, `listing_periods`). The return page (`/checkout/complete?listing=…`) confirms it for the tailor and leads back to the dashboard; tailors may now open that page.
+- **Reminders.** `listings:remind`, daily at 09:00 Tbilisi time, sends each tailor one SMS three days before products' months end and one when products leave the shop unpaid, each once per month and within one Georgian SMS segment.
+- `FlittService::requestToken()` now starts a checkout for any reference and amount; customer orders use it through `createCheckoutToken()` as before.
+- **Off means off.** The card renders nothing, `GET /tailor/listing-fees` answers `{enabled: false}`, checkout answers 409 `listing_fees_off`, the reminder job does nothing, and every product is on sale as before.
+
+**Verified:** `php artisan test`: 667 passed, 1 skipped (Linux only). New `ListingFeesTest` (8 tests): nothing changes while off; a new product off sale until paid, then on sale for a month and off again after it; ₾5 × products charged; a payment credited once; a wrong amount never credited; early renewal keeps the cycle and a lapse restarts it; only a tailor's own due products can be paid; the return page's check is the payer's alone; a pending tailor refused; one reminder and one lapse SMS per tailor, never repeated. The existing payment tests passed unchanged after the Flitt refactor. `tsc` clean, ESLint clean on the changed files, locales 2,127 keys each, `npm run build` passes. In headless Chrome, against two local servers (fees off and on) with a temporary tailor and three products, in Georgian at 390 px and English at 1280 px: with fees off the dashboard has no listing card; with fees on the card shows each state with Georgian dates and "2 products due · ₾10", and Pay shows the translated "payment unavailable" message (Flitt is not configured locally, so nothing was charged); the return page confirms a paid listing and links to the tailor dashboard. No console errors, no horizontal overflow. The temporary data was deleted.
+
+**Not covered / Noticed:**
+- Not switched on, by the owner's choice. Before it is: the tailor agreement (never written, CLAUDE.md §15 #33) must state the fee and tailors accept it; `/partners` still says joining is free (`partners.faq1q`/`faq1a`, `vp3Title`, `freeToJoin`); and a lawyer should confirm the fee fits the terms Flitt reviewed, where Kere is the seller.
+- Switching it on takes every tailor product that has not been paid off sale until it is (production has none today).
+- Admins have no screen for listing payments yet; they appear in Flitt's portal. A refund of a listing fee is done in the portal.
+- A product deleted between checkout and payment is logged for a refund of its share; the other products in the payment are credited.
+
 ## 2026-12-10 — Design orders can be paid online in two halves, ready for when they reopen
 
 **What was done** (the owner's request; design orders stay paused):
