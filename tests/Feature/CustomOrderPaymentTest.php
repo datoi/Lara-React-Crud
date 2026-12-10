@@ -148,15 +148,83 @@ it('runs from the first half to delivery, with no garment to collect', function 
 it('says which half of a design order was paid on the return page', function () {
     [$order, $customerToken] = cpAccepted();
     cpPaid($order, 'deposit');
-    $order->refresh();
+    $reference = (new FlittService)->newReference($order->fresh(), 'deposit');
+    $order->update(['payment_reference' => $reference]);
 
     Http::fake(['*/status/order_id' => Http::response(['response' => [
-        'order_status' => 'approved', 'order_id' => $order->payment_reference ?? 'x', 'amount' => 11500, 'currency' => 'GEL',
+        'order_status' => 'approved', 'order_id' => $reference, 'amount' => 11500, 'currency' => 'GEL',
     ]])]);
 
-    $order->update(['payment_reference' => (new FlittService)->newReference($order, 'deposit')]);
     $this->withToken($customerToken)->postJson("/api/orders/{$order->id}/verify-payment")
-        ->assertOk()->assertJsonPath('order_type', 'custom');
+        ->assertOk()
+        ->assertJsonPath('stage', 'deposit')
+        ->assertJsonPath('settled', true)
+        ->assertJsonPath('order_type', 'custom');
+});
+
+it('does not let an admin hand a design order straight to a tailor while design orders are open', function () {
+    [$customer] = cpUser();
+    [$tailor] = cpUser(['role' => 'tailor', 'approval_status' => 'approved']);
+    [, $adminToken] = cpUser(['role' => 'admin']);
+    $order = cpOpenDesign($customer);
+
+    $this->withToken($adminToken)->patchJson("/api/admin/orders/{$order->id}/assign", ['tailor_id' => $tailor->id])
+        ->assertStatus(409)->assertJsonPath('code', 'use_offer');
+    expect($order->fresh()->tailor_id)->toBeNull();
+
+    // While paused, an old design order can still be handed over and settled offline.
+    config()->set('app.custom_orders_open', false);
+    $this->withToken($adminToken)->patchJson("/api/admin/orders/{$order->id}/assign", ['tailor_id' => $tailor->id])->assertOk();
+    expect($order->fresh()->payment_status)->toBe('not_required');
+});
+
+it('lets only the customer pay, and only the half that is due', function () {
+    [$order, $customerToken, , $tailorToken] = cpAccepted();
+    [, $strangerToken] = cpUser();
+    Http::fake(['*/checkout/token' => Http::response(['response' => ['response_status' => 'success', 'token' => 'tok']])]);
+
+    $this->withToken($strangerToken)->postJson("/api/orders/{$order->id}/pay")->assertStatus(404);
+
+    cpPaid($order, 'deposit');
+    $this->withToken($tailorToken)->patchJson("/api/tailor/orders/{$order->id}/status", ['status' => 'processing'])->assertOk();
+
+    // The second half is not due while the work is under way.
+    $this->withToken($customerToken)->postJson("/api/orders/{$order->id}/pay")->assertStatus(409)->assertJsonPath('code', 'order_not_payable');
+});
+
+it('never credits a first half paid for the wrong amount', function () {
+    [$order] = cpAccepted();
+    $payload = [
+        'order_id' => (new FlittService)->newReference($order, 'deposit'), 'order_status' => 'approved',
+        'amount' => 5000, 'currency' => 'GEL', 'payment_id' => '501',
+    ];
+    $payload['signature'] = (new FlittService)->signature($payload);
+
+    $this->postJson('/api/payments/flitt/callback', $payload)->assertOk();
+
+    expect($order->fresh()->payment_status)->toBe('unpaid')
+        ->and(OrderPayment::where('order_id', $order->id)->where('stage', 'deposit')->exists())->toBeFalse();
+});
+
+it('keeps an accepted design order payable if design orders are paused again', function () {
+    [$order, $customerToken] = cpAccepted();
+    config()->set('app.custom_orders_open', false);
+
+    $this->withToken($customerToken)->getJson('/api/customer/orders')->assertJsonPath('orders.0.payment_due.stage', 'deposit');
+    cpPaid($order, 'deposit');
+    expect($order->fresh()->payment_status)->toBe('deposit_paid');
+});
+
+it('tells the admins to refund when a customer cancels after paying the first half', function () {
+    [$order, $customerToken] = cpAccepted();
+    [$admin] = cpUser(['role' => 'admin']);
+    cpPaid($order, 'deposit');
+
+    $this->withToken($customerToken)->postJson("/api/customer/orders/{$order->id}/cancel")->assertOk();
+
+    expect($order->fresh()->status)->toBe('cancelled')
+        ->and($order->fresh()->payment_status)->toBe('deposit_paid')
+        ->and(KereNotification::where('user_id', $admin->id)->where('type', 'refund_due')->exists())->toBeTrue();
 });
 
 it('keeps a design order accepted while design orders are paused settled offline', function () {

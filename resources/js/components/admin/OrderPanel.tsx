@@ -238,7 +238,7 @@ function NextStep({ order, orders, tailors, onChanged }: { order: AdminOrder; or
         title = usable ? t('adminDesk.step.makeOffer') : t('adminDesk.step.waitEstimates');
         text = usable ? t('adminDesk.step.makeOfferText', { count: usable }) : t(`adminDesk.step.waitEstimatesText.${order.order_type}`);
     } else if (status === 'unpaid') {
-        title = order.status === 'finished' ? t('adminDesk.step.waitFinal') : order.order_type === 'remodel' ? t('adminDesk.step.waitFirst') : t('adminDesk.step.waitPay');
+        title = order.status === 'finished' ? t('adminDesk.step.waitFinal') : order.paid_online ? t('adminDesk.step.waitFirst') : t('adminDesk.step.waitPay');
         text = order.order_type === 'marketplace' ? t('adminDesk.step.waitPayText', { tailor }) : '';
     } else if (step === 'pickup') {
         title = t('adminDesk.step.collect');

@@ -498,9 +498,10 @@ class AdminController extends Controller
         $order = Order::findOrFail($id);
         $wasUnassigned = $order->status === 'pending_assignment';
 
-        // A remodel is priced and paid through Kere's offer (terms §7, §8);
-        // handing it straight to a tailor would skip both.
-        if ($wasUnassigned && $order->order_type === 'remodel') {
+        // An order paid in halves (a remodel, or a design order while design
+        // orders are open) is priced and paid through Kere's offer (terms §7,
+        // §8); handing it straight to a tailor would skip both.
+        if ($wasUnassigned && Order::paysInHalvesOnAccepting($order->order_type)) {
             return response()->json(['message' => 'Send the customer an offer instead.', 'code' => 'use_offer'], 409);
         }
 
