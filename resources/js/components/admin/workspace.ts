@@ -66,6 +66,8 @@ export interface AdminOrder {
     delivered_at: string | null;
     payment_status: string;
     paid_remodel: boolean;
+    /** A remodel or design order paid online in two halves */
+    paid_online: boolean;
     deposit_amount: number | null;
     paid_total: number;
     refunded_total: number;

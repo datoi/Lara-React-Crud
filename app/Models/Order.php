@@ -88,7 +88,19 @@ class Order extends Model
      */
     public function isPaidRemodel(): bool
     {
-        return $this->order_type === 'remodel' && $this->payment_status !== 'not_required';
+        return $this->order_type === 'remodel' && $this->isPaidMadeToOrder();
+    }
+
+    /**
+     * A remodel or a design order paid online, in two halves: the first with
+     * the delivery fee when Kere's offer is accepted, the second once the work
+     * is finished, before it ships. A remodel adds the steps of collecting the
+     * customer's garment (isPaidRemodel); a design order is made from new.
+     * Orders settled offline keep 'not_required' and follow none of this.
+     */
+    public function isPaidMadeToOrder(): bool
+    {
+        return in_array($this->order_type, ['remodel', 'custom'], true) && $this->payment_status !== 'not_required';
     }
 
     /**
@@ -103,7 +115,7 @@ class Order extends Model
             return $this->payment_status === 'unpaid' && in_array($this->status, self::MARKETPLACE_PAYABLE_STATUSES, true) ? 'full' : null;
         }
 
-        if (! $this->isPaidRemodel()) {
+        if (! $this->isPaidMadeToOrder()) {
             return null;
         }
 
@@ -149,7 +161,7 @@ class Order extends Model
             'price' => $this->offer_price,
             'shipping' => $this->shipping,
             'total' => round($this->offer_price + $this->shipping, 2),
-            'first_payment' => $this->order_type === 'remodel' ? self::firstPaymentFor($this->offer_price, $this->shipping) : null,
+            'first_payment' => self::paysInHalvesOnAccepting($this->order_type) ? self::firstPaymentFor($this->offer_price, $this->shipping) : null,
             'days' => $this->offer_days,
             'note' => $this->offer_note,
             'sent_at' => $this->offer_sent_at?->toISOString(),
@@ -160,6 +172,17 @@ class Order extends Model
     public function clearOffer(): void
     {
         $this->update(['offer_request_id' => null, 'offer_price' => null, 'offer_days' => null, 'offer_note' => null, 'offer_sent_at' => null]);
+    }
+
+    /**
+     * Whether accepting Kere's offer on this kind of order makes it payable
+     * online in two halves: a remodel always; a design order only while design
+     * orders are open (CUSTOM_ORDERS_OPEN), so one placed before the pause is
+     * still settled offline as it was placed.
+     */
+    public static function paysInHalvesOnAccepting(string $orderType): bool
+    {
+        return $orderType === 'remodel' || ($orderType === 'custom' && config('app.custom_orders_open'));
     }
 
     /** A remodel's first payment: half the price, with the delivery fee (terms §7). */

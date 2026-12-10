@@ -65,6 +65,7 @@ const CODES: Record<string, string> = {
 
     // A tailor's remodel steps
     garment_not_received: 'tailorCare.errorNotReceived',
+    first_payment_due: 'tailorCare.startAfterFirstPayment',
     photos_required: 'tailorCare.errorPhotosRequired',
     not_awaiting_garment: 'tailorCare.errorNotAwaiting',
     no_due_date: 'tailorCare.errorNoDueDate',

@@ -1549,7 +1549,9 @@
         "backToMarketplace": "Back to marketplace",
         "signIn": "Sign in",
         "paidBodyDeposit": "First payment received. Kere will send a courier to collect your garment.",
-        "paidBodyBalance": "Final payment received. The courier will bring your garment back to you."
+        "paidBodyDepositMade": "First payment received. The tailor is starting to make your garment.",
+        "paidBodyBalance": "Final payment received. The courier will bring your garment back to you.",
+        "paidBodyBalanceMade": "Final payment received. A courier will bring your garment soon."
     },
     "guardian": {
         "pageTitle": "Consent | Kere",
@@ -1663,6 +1665,7 @@
         "stepDone": "done",
         "step": {
             "firstPayment": "First payment",
+            "making": "Being made",
             "pickup": "Courier collects the garment",
             "atTailor": "At the tailor",
             "finished": "Finished",
@@ -1673,6 +1676,7 @@
         "firstPaymentDue": "Due now: {{amount}} — half the price plus delivery.",
         "firstPaymentDueFree": "Due now: {{amount}} — half the price.",
         "finalPaymentDue": "Due now: {{amount}} — the other half. The courier then brings your garment back.",
+        "finalPaymentDueMade": "Due now: {{amount}} — the other half. The courier then brings you your garment.",
         "payAmount": "Pay {{amount}}",
         "chipFirstPayment": "First payment due",
         "chipFinalPayment": "Final payment due",
@@ -1747,6 +1751,7 @@
         "finishHint": "Add photos of the finished garment from every side that matters. The customer sees them before paying the second half.",
         "finishSubmit": "Mark finished",
         "startAfterArrival": "You can start once the garment has arrived and you have photographed it.",
+        "startAfterFirstPayment": "You can start once the customer has paid the first half.",
         "offerDaysLabel": "Ready in (days after the garment arrives)",
         "offerDaysLabelNew": "Ready in (days from the order)",
         "offerPaymentNote": "This is your estimate for Kere. Kere makes the customer the offer, and pays you under your agreement with Kere.",

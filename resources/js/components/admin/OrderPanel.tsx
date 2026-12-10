@@ -563,7 +563,7 @@ function PaymentBlock({ order, onChanged }: { order: AdminOrder; onChanged: () =
         [t('adminDesk.payment.label'), t(`adminDesk.payment.${order.payment_status}`, { defaultValue: order.payment_status })],
         [t('adminDesk.totalLabel'), order.shipping > 0 ? t('adminDesk.totalWithDelivery', { total: money(order.total), delivery: money(order.shipping) }) : money(order.total)],
     ];
-    if (order.paid_remodel && order.deposit_amount) rows.push([t('adminDesk.firstPayment'), money(order.deposit_amount)]);
+    if (order.paid_online && order.deposit_amount) rows.push([t('adminDesk.firstPayment'), money(order.deposit_amount)]);
     if (order.paid_total > 0) rows.push([t('adminDesk.paidLabel'), money(order.paid_total)]);
     if (order.refunded_total > 0) rows.push([t('adminDesk.refundedLabel'), money(order.refunded_total)]);
     if (order.expected_price) rows.push([t('adminDesk.budget'), money(order.expected_price)]);

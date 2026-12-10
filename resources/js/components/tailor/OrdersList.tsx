@@ -85,6 +85,8 @@ export interface TailorOrder {
     payment_status: string;
     /** A remodel paid online, following the courier and photo steps */
     paid_remodel: boolean;
+    /** A remodel or design order paid in halves: starts after the first half, finishes with photos */
+    paid_online: boolean;
     due_date: string | null;
     proposed_due_date: string | null;
     picked_up_at: string | null;
@@ -172,7 +174,9 @@ function OrderDetailModal({ order, onClose, onStatusChange, onOrderUpdated, curr
     };
 
     const isFinal = order.status !== 'pending' && order.status !== 'processing';
-    // A paid remodel starts once the garment has arrived and been photographed.
+    // An order paid in halves starts once the first half is paid; a paid
+    // remodel also once the garment has arrived and been photographed.
+    const awaitingPayment = order.paid_online && order.payment_status === 'unpaid';
     const awaitingGarment = order.paid_remodel && !order.received_at;
 
     return (
@@ -471,8 +475,8 @@ function OrderDetailModal({ order, onClose, onStatusChange, onOrderUpdated, curr
                                     {t('tailorComponents.orderActions')}
                                 </p>
                                 <div className="flex items-center gap-3 flex-wrap">
-                                    {order.status === 'pending' && awaitingGarment && (
-                                        <p className="w-full text-xs text-slate-500">{t('tailorCare.startAfterArrival')}</p>
+                                    {order.status === 'pending' && (awaitingPayment || awaitingGarment) && (
+                                        <p className="w-full text-xs text-slate-500">{t(awaitingPayment ? 'tailorCare.startAfterFirstPayment' : 'tailorCare.startAfterArrival')}</p>
                                     )}
 
                                     {order.status === 'pending' && (
@@ -480,7 +484,7 @@ function OrderDetailModal({ order, onClose, onStatusChange, onOrderUpdated, curr
                                             variant="default"
                                             size="sm"
                                             onClick={() => handleAction('processing')}
-                                            disabled={!!actioning || awaitingGarment}
+                                            disabled={!!actioning || awaitingPayment || awaitingGarment}
                                             className="flex items-center gap-2"
                                         >
                                             {actioning === 'processing'
@@ -490,11 +494,11 @@ function OrderDetailModal({ order, onClose, onStatusChange, onOrderUpdated, curr
                                         </Button>
                                     )}
 
-                                    {order.status === 'processing' && order.paid_remodel && (
+                                    {order.status === 'processing' && order.paid_online && (
                                         <FinishWithPhotos busy={actioning === 'finished'} onFinish={(photos) => void handleAction('finished', photos)} />
                                     )}
 
-                                    {order.status === 'processing' && !order.paid_remodel && (
+                                    {order.status === 'processing' && !order.paid_online && (
                                         <Button
                                             variant="default"
                                             size="sm"

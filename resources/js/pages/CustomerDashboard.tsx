@@ -21,7 +21,7 @@ import { ChangePassword } from '../components/ChangePassword';
 import { MeasurementList } from '../components/measurements/MeasurementList';
 import { formatCalendarDay } from '../lib/dates';
 import {
-    CancelOrder, ClaimsPanel, DueDateProposal, RemodelProgress, isPaidRemodel,
+    CancelOrder, ClaimsPanel, DueDateProposal, PaidOrderProgress, isPaidInHalves,
     type AftercareOrder, type PaymentDue,
 } from '../components/customer/OrderAftercare';
 
@@ -311,8 +311,8 @@ function OrderDetailModal({ order, currentUserId, onClose, onOfferAccepted, onCh
 
                         <DueDateProposal order={order} onAnswered={onChanged} />
 
-                        {isPaidRemodel(order) && order.status !== 'pending_assignment' && order.status !== 'cancelled' && (
-                            <RemodelProgress order={order} paying={paying} onPay={onPay} />
+                        {isPaidInHalves(order) && order.status !== 'pending_assignment' && order.status !== 'cancelled' && (
+                            <PaidOrderProgress order={order} paying={paying} onPay={onPay} />
                         )}
 
                         {isRemodel && design ? (

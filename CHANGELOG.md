@@ -6,6 +6,21 @@ Kere deploys continuously from `main`, so entries are dated (`YYYY-MM-DD`) rathe
 
 Until 2026-10-04 this history lived in the README as its "Project Evolution & Logic Log". It moved here with its wording intact, except that entries are now strictly newest first, headings share one style, and five "the entry above/below" references now name the entry they mean, since the new order would have made them wrong.
 
+## 2026-12-10 — Design orders can be paid online in two halves, ready for when they reopen
+
+**What was done** (the owner's request; design orders stay paused):
+- **A design order (upload or studio) is paid like a remodel, in two halves,** but only while `CUSTOM_ORDERS_OPEN` is on: half the price plus delivery when the customer accepts Kere's offer, the other half once the tailor finishes, before it ships. Until now a design order was always settled offline. While design orders stay paused nothing changes: one placed before the pause and accepted now is still settled offline, as it was placed (`Order::paysInHalvesOnAccepting()`).
+- **One rule for orders paid in halves**, `Order::isPaidMadeToOrder()` (a remodel or a design order not settled offline). It now drives the payment stages, the pay endpoint, the tailor starting only after the first half (409 `first_payment_due`), finishing with photos, the second half, and the courier's ship and deliver steps. `isPaidRemodel()` keeps only the steps that belong to a customer's own garment, the pickup and the arrival photos.
+- **A design order has no garment to collect.** Its first payment tells the tailor to start sewing (in-app and SMS or email) and asks no courier for a pickup. The second half asks for a courier to bring the garment to the customer, not "back". The customer's progress block (`PaidOrderProgress`, formerly `RemodelProgress`) shows "სამოსი იკერება" instead of collection and arrival. The final-payment line, the payment-return page and the notifications word it as a new garment. The tailor sees "მუშაობას დაიწყებ, როცა მომხმარებელი პირველ ნახევარს გადაიხდის" with Accept disabled until then. The admin panel shows the first payment for either kind.
+- `/api/orders/{id}/verify-payment` also answers `order_type`, so the return page can say which kind of half was paid.
+
+**Verified:** `php artisan test`: 654 passed, 1 skipped (Linux only). New `CustomOrderPaymentTest`: the halves on accepting, the first payment shown on Kere's offer, the whole flow from first half to delivery with no pickup, refusals before each payment, the return page's `order_type`, and a design order accepted while paused staying offline. `PaymentControllerTest` now describes an offline design order by its real `not_required` status. `tsc` clean, ESLint clean on the changed files, locales 2,107 keys each, `npm run build` passes. In headless Chrome, with temporary local data (a customer, a tailor, and two design orders, one waiting for its first half and one finished waiting for its second), in Georgian at 390 px and English at 1280 px: the customer's dashboard shows the Pay chips (₾115 and ₾100) and the progress steps without pickup or arrival; the tailor's order shows the first-payment message with Accept disabled; no console errors, no horizontal overflow. Nothing was paid: Flitt was not configured on the local server. The temporary accounts and orders were deleted.
+
+**Not covered / Noticed:**
+- The terms still do not describe design orders or how they are paid. They must before `CUSTOM_ORDERS_OPEN` is switched on.
+- In Georgian, a design order's title on the customer dashboard reads "ინდივიდუალური dress": the garment is left as its English key. This predates this change.
+- The customer's order window does not close on Escape (seen while testing); unchanged.
+
 ## 2026-11-08 — What tailors want to work on, their sent estimates, and two answers in the tailor FAQ
 
 **What was done** (the CEO's requests, passed on by the owner):

@@ -81,6 +81,7 @@ class AdminController extends Controller
                 'delivered_at' => $o->delivered_at?->toDateString(),
                 'payment_status' => $o->payment_status,
                 'paid_remodel' => $o->isPaidRemodel(),
+                'paid_online' => $o->isPaidMadeToOrder(),
                 'deposit_amount' => $o->deposit_amount,
                 'paid_total' => $o->paidTotal(),
                 'refunded_total' => $o->refundedTotal(),
@@ -163,7 +164,9 @@ class AdminController extends Controller
         }
 
         if ($order->status === 'finished') {
-            $paidUp = $order->order_type === 'custom' || $order->payment_status === 'paid' || $order->payment_status === 'not_required';
+            // Paid in full, or settled offline; an order paid in halves waits
+            // for its second half here.
+            $paidUp = in_array($order->payment_status, ['paid', 'not_required'], true);
 
             return $paidUp ? 'ship' : null;
         }
@@ -348,10 +351,10 @@ class AdminController extends Controller
     {
         $order = Order::with('user')->findOrFail($id);
 
-        // A paid remodel goes through the courier hand-over first; other orders
+        // An order paid in halves goes through the courier hand-over first; other orders
         // made before the courier step existed can still be recorded delivered
         // straight from finished.
-        $deliverable = $order->status === 'shipped' || ($order->status === 'finished' && ! $order->isPaidRemodel());
+        $deliverable = $order->status === 'shipped' || ($order->status === 'finished' && ! $order->isPaidMadeToOrder());
 
         if (! $deliverable) {
             return response()->json(['message' => 'Order must be finished before it can be delivered.'], 422);

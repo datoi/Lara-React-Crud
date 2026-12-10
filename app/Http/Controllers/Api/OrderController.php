@@ -777,14 +777,19 @@ class OrderController extends Controller
             return response()->json(['message' => 'Invalid status transition.'], 422);
         }
 
-        // A paid remodel follows the steps the terms describe: work starts once
-        // the garment has arrived and been photographed (§12), and it is
-        // finished with photos of the result before it goes back (§12.4).
+        // An order paid in halves starts only once the first half is in. A
+        // paid remodel also waits for its garment to arrive and be photographed
+        // (§12), and either is finished with photos of the result, which the
+        // customer sees before paying the second half (§12.4).
+        if ($order->isPaidMadeToOrder() && $newStatus === 'processing' && $order->payment_status === 'unpaid') {
+            return response()->json(['message' => 'The customer has not paid the first half yet.', 'code' => 'first_payment_due'], 409);
+        }
+
         if ($order->isPaidRemodel() && $newStatus === 'processing' && ! $order->received_at) {
             return response()->json(['message' => 'Confirm the garment has arrived first.', 'code' => 'garment_not_received'], 409);
         }
 
-        if ($order->isPaidRemodel() && $newStatus === 'finished' && $oldStatus !== 'finished' && empty($data['photos'])) {
+        if ($order->isPaidMadeToOrder() && $newStatus === 'finished' && $oldStatus !== 'finished' && empty($data['photos'])) {
             return response()->json(['message' => 'Add photos of the finished garment.', 'code' => 'photos_required'], 422);
         }
 
@@ -807,7 +812,7 @@ class OrderController extends Controller
             $order->update($update);
         }
 
-        if ($order->isPaidRemodel() && $newStatus === 'finished' && $oldStatus !== 'finished') {
+        if ($order->isPaidMadeToOrder() && $newStatus === 'finished' && $oldStatus !== 'finished') {
             KereNotification::aboutOrder(
                 $order->user_id,
                 $order,
@@ -828,9 +833,9 @@ class OrderController extends Controller
                 default => "შეკვეთა #{$number} გაუქმდა. Kere დაგიკავშირდებათ.",
             };
 
-            // A paid remodel's finish already told the customer, with the
+            // A finish paid in halves already told the customer, with the
             // second payment it now asks for (above).
-            $alreadyTold = $order->isPaidRemodel() && $data['status'] === 'finished';
+            $alreadyTold = $order->isPaidMadeToOrder() && $data['status'] === 'finished';
 
             try {
                 if (! $alreadyTold) {
@@ -853,7 +858,7 @@ class OrderController extends Controller
                             $adminId,
                             'order_finished',
                             'შეკვეთა დასრულდა',
-                            $order->isPaidRemodel()
+                            $order->isPaidMadeToOrder()
                                 ? "{$user->getFullName()}: შეკვეთა #{$order->order_number} დასრულდა — მომხმარებელი იხდის მეორე ნახევარს, რის შემდეგაც საჭიროა კურიერი."
                                 : "{$user->getFullName()}: შეკვეთა #{$order->order_number} დასრულდა და მზადაა მომხმარებლისთვის მისატანად.",
                             $order->id
@@ -980,6 +985,9 @@ class OrderController extends Controller
             'needed_by' => $order->needed_by?->toDateString(),
             'payment_status' => $order->payment_status,
             'paid_remodel' => $order->isPaidRemodel(),
+            // Paid in halves online (a remodel or a design order): starts after
+            // the first half and finishes with photos.
+            'paid_online' => $order->isPaidMadeToOrder(),
             'turnaround_days' => $order->turnaround_days,
             'due_date' => $order->due_date?->toDateString(),
             'proposed_due_date' => $order->proposed_due_date?->toDateString(),

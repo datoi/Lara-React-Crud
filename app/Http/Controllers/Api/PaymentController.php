@@ -102,7 +102,7 @@ class PaymentController extends Controller
             return $stage;
         }
 
-        if ($order->order_type !== 'marketplace' && ! $order->isPaidRemodel()) {
+        if ($order->order_type !== 'marketplace' && ! $order->isPaidMadeToOrder()) {
             return $this->refuse('This order is not payable online.', 'order_not_payable_online', 422);
         }
 
@@ -152,6 +152,8 @@ class PaymentController extends Controller
             'payment_status' => $order->payment_status,
             'stage'          => $stage,
             'settled'        => $this->stageSettled($order, $stage),
+            // The return page words a half differently for a remodel and a design order.
+            'order_type'     => $order->order_type,
         ]);
     }
 
@@ -216,7 +218,7 @@ class PaymentController extends Controller
         // not credit it on the strength of a signature alone.
         $expectedStages = match (true) {
             $order->order_type === 'marketplace' => ['full'],
-            $order->isPaidRemodel() => ['deposit', 'balance'],
+            $order->isPaidMadeToOrder() => ['deposit', 'balance'],
             default => [],
         };
 
@@ -402,6 +404,28 @@ class PaymentController extends Controller
     {
         $order->loadMissing(['tailor', 'user']);
 
+        // A design order is made from new: no garment to collect, so the tailor
+        // starts now and no courier is needed until it is finished.
+        if ($order->order_type === 'custom') {
+            KereNotification::aboutOrder($order->user_id, $order, 'order_status', 'გადახდა მიღებულია', "შეკვეთის #{$order->order_number} პირველი გადახდა მიღებულია. მკერავი სამოსის შეკერვას იწყებს.");
+
+            if ($order->tailor) {
+                KereNotification::aboutOrder($order->tailor->id, $order, 'new_order', 'შეკვეთა დადასტურდა', "მომხმარებელმა გადაიხადა შეკვეთის #{$order->order_number} პირველი ნახევარი — შეგიძლიათ შეკერვა დაიწყოთ.");
+
+                try {
+                    (new Notifier)->dual(
+                        $order->tailor,
+                        "Kere: შეკვეთა #{$order->order_number} დადასტურდა — შეგიძლიათ შეკერვა დაიწყოთ. დეტალები თქვენს პანელზე.",
+                        new NewOrderAlert($order, $order->user)
+                    );
+                } catch (\Throwable $e) {
+                    Log::error("Tailor alert failed for {$order->order_number}: ".$e->getMessage());
+                }
+            }
+
+            return;
+        }
+
         KereNotification::aboutOrder($order->user_id, $order, 'order_status', 'გადახდა მიღებულია', "შეკვეთის #{$order->order_number} პირველი გადახდა მიღებულია. კურიერი დაგიკავშირდებათ სამოსის წასაღებად.");
 
         if ($order->tailor) {
@@ -426,10 +450,13 @@ class PaymentController extends Controller
     {
         KereNotification::aboutOrder($order->user_id, $order, 'order_status', 'გადახდა მიღებულია', "შეკვეთის #{$order->order_number} საბოლოო გადახდა მიღებულია. სამოსს მალე კურიერი მოგიტანთ.");
 
+        // A remodel's garment goes back to its owner; a design order's is brought to them.
+        $toCustomer = $order->order_type === 'remodel' ? 'მომხმარებლისთვის დასაბრუნებლად' : 'მომხმარებლისთვის მისატანად';
+
         if ($order->tailor_id) {
-            KereNotification::aboutOrder($order->tailor_id, $order, 'order_status', 'შეკვეთა სრულად გადახდილია', "შეკვეთა #{$order->order_number} სრულად გადახდილია — სამოსს კურიერი წაიღებს მომხმარებლისთვის დასაბრუნებლად.");
+            KereNotification::aboutOrder($order->tailor_id, $order, 'order_status', 'შეკვეთა სრულად გადახდილია', "შეკვეთა #{$order->order_number} სრულად გადახდილია — სამოსს კურიერი წაიღებს {$toCustomer}.");
         }
 
-        KereNotification::toAdmins($order, 'courier_return', 'დაჯავშნეთ კურიერი', "შეკვეთა #{$order->order_number} სრულად გადახდილია — საჭიროა კურიერი სამოსის მომხმარებლისთვის დასაბრუნებლად.");
+        KereNotification::toAdmins($order, 'courier_return', 'დაჯავშნეთ კურიერი', "შეკვეთა #{$order->order_number} სრულად გადახდილია — საჭიროა კურიერი სამოსის {$toCustomer}.");
     }
 }

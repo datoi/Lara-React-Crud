@@ -33,6 +33,8 @@ export default function PaymentComplete() {
     const [state, setState] = useState<State>('checking');
     /** Which payment this was: a remodel is paid in two halves. */
     const [stage, setStage] = useState<'full' | 'deposit' | 'balance' | null>(null);
+    /** A design order is made new, so its halves read differently from a remodel's. */
+    const [madeNew, setMadeNew] = useState(false);
     const started = useRef(false);
     const inFlight = useRef(false);
 
@@ -72,6 +74,7 @@ export default function PaymentComplete() {
                     const data = await res.json();
                     if (data.settled) {
                         setStage(data.stage ?? null);
+                        setMadeNew(data.order_type === 'custom');
                         setState('paid');
                         inFlight.current = false;
                         return;
@@ -112,7 +115,11 @@ export default function PaymentComplete() {
 
     const body = {
         checking: t('payment.checkingBody'),
-        paid: stage === 'deposit' ? t('payment.paidBodyDeposit') : stage === 'balance' ? t('payment.paidBodyBalance') : t('payment.paidBody'),
+        paid: stage === 'deposit'
+            ? t(madeNew ? 'payment.paidBodyDepositMade' : 'payment.paidBodyDeposit')
+            : stage === 'balance'
+              ? t(madeNew ? 'payment.paidBodyBalanceMade' : 'payment.paidBodyBalance')
+              : t('payment.paidBody'),
         pending: t('payment.pendingBody'),
         unknown: t('payment.unknownBody'),
     }[state];

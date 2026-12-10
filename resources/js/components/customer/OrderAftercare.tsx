@@ -69,9 +69,9 @@ async function postJson(url: string, body: unknown): Promise<{ ok: boolean; data
     return { ok: res.ok, data };
 }
 
-/** A remodel paid online is a paid remodel unless it predates online payment. */
-export function isPaidRemodel(order: AftercareOrder): boolean {
-    return order.order_type === 'remodel' && !!order.payment_status && order.payment_status !== 'not_required';
+/** A remodel or design order paid online in two halves, unless it was settled offline. */
+export function isPaidInHalves(order: AftercareOrder): boolean {
+    return (order.order_type === 'remodel' || order.order_type === 'custom') && !!order.payment_status && order.payment_status !== 'not_required';
 }
 
 function PayButton({ due, paying, onPay }: { due: PaymentDue; paying: boolean; onPay: () => void }) {
@@ -84,10 +84,11 @@ function PayButton({ due, paying, onPay }: { due: PaymentDue; paying: boolean; o
     );
 }
 
-export function RemodelProgress({ order, paying, onPay }: { order: AftercareOrder; paying: boolean; onPay: () => void }) {
+export function PaidOrderProgress({ order, paying, onPay }: { order: AftercareOrder; paying: boolean; onPay: () => void }) {
     const { t } = useTranslation();
     const due = order.payment_due;
     const finished = ['finished', 'shipped', 'delivered'].includes(order.status);
+    const isRemodel = order.order_type === 'remodel';
 
     const steps: { key: string; done: boolean; when?: string | null; body?: ReactNode }[] = [
         {
@@ -98,8 +99,11 @@ export function RemodelProgress({ order, paying, onPay }: { order: AftercareOrde
                 ? <><p>{t(order.shipping === 0 ? 'orderCare.firstPaymentDueFree' : 'orderCare.firstPaymentDue', { amount: money(due.amount) })}</p><PayButton due={due} paying={paying} onPay={onPay} /></>
                 : order.deposit_amount ? <p>{money(order.deposit_amount)}</p> : null,
         },
-        { key: 'pickup', done: !!order.picked_up_at, when: order.picked_up_at },
-        {
+        // A remodel's garment is collected and arrives at the tailor; a design
+        // order is simply made.
+        ...(isRemodel ? [] : [{ key: 'making', done: order.status === 'processing' || finished }]),
+        ...(isRemodel ? [{ key: 'pickup', done: !!order.picked_up_at, when: order.picked_up_at }] : []),
+        ...(isRemodel ? [{
             key: 'atTailor',
             done: !!order.received_at,
             when: order.received_at,
@@ -110,7 +114,7 @@ export function RemodelProgress({ order, paying, onPay }: { order: AftercareOrde
                     {order.due_date && <p>{t('orderCare.dueDate', { date: formatCalendarDay(order.due_date, t) })}</p>}
                 </div>
             ) : null,
-        },
+        }] : []),
         {
             key: 'finished',
             done: finished,
@@ -121,7 +125,7 @@ export function RemodelProgress({ order, paying, onPay }: { order: AftercareOrde
             done: order.payment_status === 'paid',
             when: order.payment_status === 'paid' ? order.paid_at : null,
             body: due?.stage === 'balance'
-                ? <><p>{t('orderCare.finalPaymentDue', { amount: money(due.amount) })}</p><PayButton due={due} paying={paying} onPay={onPay} /></>
+                ? <><p>{t(isRemodel ? 'orderCare.finalPaymentDue' : 'orderCare.finalPaymentDueMade', { amount: money(due.amount) })}</p><PayButton due={due} paying={paying} onPay={onPay} /></>
                 : null,
         },
         { key: 'withCourier', done: !!order.shipped_at, when: order.shipped_at },

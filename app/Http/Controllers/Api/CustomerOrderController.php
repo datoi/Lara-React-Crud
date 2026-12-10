@@ -147,8 +147,9 @@ class CustomerOrderController extends Controller
 
         $price = (float) $order->offer_price;
         $isRemodel = $order->order_type === 'remodel';
+        $paidOnline = Order::paysInHalvesOnAccepting($order->order_type);
 
-        $declinedTailorIds = DB::transaction(function () use ($order, $estimate, $price, $isRemodel) {
+        $declinedTailorIds = DB::transaction(function () use ($order, $estimate, $price, $paidOnline) {
             $update = [
                 'tailor_id' => $estimate->tailor_id,
                 'status' => 'pending',
@@ -158,9 +159,10 @@ class CustomerOrderController extends Controller
                 'terms_version_id' => LegalDocuments::current('terms')->id,
             ];
 
-            // A remodel is paid online from here on (terms §7, §8). A custom
-            // order keeps 'not_required': it has no online payment yet.
-            if ($isRemodel) {
+            // Paid online from here on, in two halves (terms §7, §8). A design
+            // order accepted while design orders are paused keeps
+            // 'not_required': it is settled offline, as it was placed.
+            if ($paidOnline) {
                 $update += [
                     'deposit_amount' => Order::firstPaymentFor($price, $order->shipping),
                     'payment_status' => 'unpaid',
@@ -184,9 +186,11 @@ class CustomerOrderController extends Controller
             $order,
             'request_accepted',
             'შეფასება მიღებულია',
-            $isRemodel
-                ? "შეკვეთა #{$order->order_number} თქვენ გადმოგეცათ. სამუშაო დაიწყება მას შემდეგ, რაც მომხმარებელი პირველ ნახევარს გადაიხდის — მაშინ სამოსს კურიერი მოგიტანთ."
-                : "შეკვეთა #{$order->order_number} თქვენ გადმოგეცათ — ის უკვე თქვენს შეკვეთებშია."
+            match (true) {
+                $isRemodel => "შეკვეთა #{$order->order_number} თქვენ გადმოგეცათ. სამუშაო დაიწყება მას შემდეგ, რაც მომხმარებელი პირველ ნახევარს გადაიხდის — მაშინ სამოსს კურიერი მოგიტანთ.",
+                $paidOnline => "შეკვეთა #{$order->order_number} თქვენ გადმოგეცათ. შეკერვას დაიწყებთ მას შემდეგ, რაც მომხმარებელი პირველ ნახევარს გადაიხდის — შეგატყობინებთ.",
+                default => "შეკვეთა #{$order->order_number} თქვენ გადმოგეცათ — ის უკვე თქვენს შეკვეთებშია.",
+            }
         );
 
         foreach ($declinedTailorIds as $tailorId) {
@@ -195,9 +199,9 @@ class CustomerOrderController extends Controller
 
         KereNotification::toAdmins($order, 'offer_accepted', 'შეთავაზება მიღებულია', "მომხმარებელმა დაადასტურა შეკვეთის #{$order->order_number} შეთავაზება (₾".number_format($price, 2).').');
 
-        // A remodel's tailor gets the full alert when the first half is paid
+        // An order paid in halves alerts its tailor when the first half is paid
         // (PaymentController::announceDeposit) — before that there is no work.
-        if (! $isRemodel) {
+        if (! $paidOnline) {
             (new Notifier)->dual(
                 $tailor,
                 "Kere: ახალი შეკვეთა #{$order->order_number} — იხილეთ დეტალები თქვენს პანელზე.",

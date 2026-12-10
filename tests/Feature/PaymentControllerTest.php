@@ -269,7 +269,8 @@ test('every refusal carries a code the client can translate', function () {
         ['attributes' => ['payment_status' => 'paid'], 'status' => 409, 'code' => 'order_already_paid'],
         ['attributes' => ['payment_status' => 'expired'], 'status' => 409, 'code' => 'order_not_payable'],
         ['attributes' => ['status' => 'cancelled'], 'status' => 409, 'code' => 'order_not_payable'],
-        ['attributes' => ['order_type' => 'custom'], 'status' => 422, 'code' => 'order_not_payable_online'],
+        // A design order settled offline; one paid in halves is covered in CustomOrderPaymentTest.
+        ['attributes' => ['order_type' => 'custom', 'payment_status' => 'not_required'], 'status' => 422, 'code' => 'order_not_payable_online'],
     ];
 
     foreach ($cases as $case) {
