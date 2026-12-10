@@ -6,6 +6,19 @@ Kere deploys continuously from `main`, so entries are dated (`YYYY-MM-DD`) rathe
 
 Until 2026-10-04 this history lived in the README as its "Project Evolution & Logic Log". It moved here with its wording intact, except that entries are now strictly newest first, headings share one style, and five "the entry above/below" references now name the entry they mean, since the new order would have made them wrong.
 
+## 2026-12-10 — Listing fees: review fixes before deploying
+
+**What was done** (review of the listing-fee commit, still switched off):
+- **Months no longer drift shorter.** A product first paid on the 31st used to end on 28 February and then on the 28th of every month after. Each product now keeps the day of the month it started on (`products.listing_anchor_day`, in the same unreleased migration): 31 January → 28 February → 31 March → 30 April. A product that lapses takes the day it is paid again.
+- **The dashboard asks nothing while fees are off.** The page shell states the switch (`<meta name="kere-listing-fees">`, `lib/listingFees.ts`), so `ListingFeesCard` neither fetches nor shows an error box when the request fails.
+- **Adding a product no longer says it is live when it is not.** While fees are on, the add-product dialog says "Product added — it goes on sale once its first month is paid"; while off, it reads as before.
+- Reminder SMS go only to tailors who can take work, never to a suspended or unapproved one.
+- The card's wording says months run from the first payment (normally the upload day) and end on the same day each month, and its Georgian addresses the tailor formally throughout (განაახლეთ, სცადეთ).
+
+**Verified:** `php artisan test`: 670 passed, 1 skipped (Linux only); the same 670 passed on a scratch PostgreSQL database (dropped afterwards). Three new `ListingFeesTest` cases: the 31st kept through February, March and April; no SMS to suspended or pending tailors; the meta tag on and off. `tsc` clean, ESLint clean on the changed files, locales 2,129 keys each, `npm run build` passes. In headless Chrome against two local servers (fees off and on, mail and SMS logged only, Flitt unset) with a temporary tailor and three products, Georgian at 390 px and English at 1280 px: off, there is no card, no `/api/tailor/listing-fees` request, and adding a product says it is live; on, the card lists each state with the new wording and "2 products due · ₾10", and adding a product (the save answered by the test, so nothing was stored) says it goes on sale once paid. No console errors, no horizontal overflow. The temporary tailor and products were deleted.
+
+**Not covered / Noticed:** the rest of the tailor dashboard still mixes formal and informal Georgian (`tailorComponents`, `tailorCare`); left alone.
+
 ## 2026-12-10 — Monthly listing fees for tailors' products, built and switched off
 
 **What was done** (the owner's request: "5 lari per month for each product", each from its own upload date; built but not active):

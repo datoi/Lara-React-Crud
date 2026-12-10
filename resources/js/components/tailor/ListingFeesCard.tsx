@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getAuthToken } from '../../hooks/useAuth';
 import { formatTimestampDay } from '../../lib/dates';
+import { listingFeesOn } from '../../lib/listingFees';
 import { serverMessageKey } from '../../lib/serverMessage';
 import { Button } from '../ui/button';
 
@@ -30,11 +31,16 @@ const STATE_STYLE: Record<ListingState, string> = {
 
 /**
  * Monthly listing fees (App\Services\ListingFees): what each product owes and
- * one payment for everything due. Renders nothing while fees are off, so the
- * dashboard is unchanged until LISTING_FEES_ON is switched on. `refreshKey`
- * reloads it when the tailor adds or removes a product.
+ * one payment for everything due. Renders nothing, and asks the server
+ * nothing, while fees are off, so the dashboard is unchanged until
+ * LISTING_FEES_ON is switched on. `refreshKey` reloads it when the tailor adds
+ * or removes a product.
  */
 export function ListingFeesCard({ refreshKey }: { refreshKey: number }) {
+    return listingFeesOn() ? <ListingFeesPanel refreshKey={refreshKey} /> : null;
+}
+
+function ListingFeesPanel({ refreshKey }: { refreshKey: number }) {
     const { t, i18n } = useTranslation();
     const [fees, setFees] = useState<Fees | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);

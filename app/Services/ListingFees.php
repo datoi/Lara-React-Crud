@@ -18,7 +18,8 @@ use Illuminate\Support\Str;
  * 2026-12-10): LISTING_FEE lari (default ₾5) per product per month, paid in
  * advance. A product is on sale only while its paid month runs
  * (Product::onSale); the first month is paid when it is uploaded, so each
- * product's months run from its own upload date. A product that lapsed starts
+ * product's months run from its own date (its first payment, normally the day
+ * it was uploaded), on the same day each month. A product that lapsed starts
  * a new month on the day it is paid again, so no tailor pays for days a
  * product was not on sale.
  *
@@ -71,17 +72,32 @@ class ListingFees
     }
 
     /**
-     * The month a payment buys: straight on from the current one while it
-     * still runs (keeping the upload-date cycle), otherwise from now.
+     * The month a payment buys, and the day of the month its months end on.
      *
-     * @return array{0: Carbon, 1: Carbon}
+     * While the current month still runs, the next follows straight on and
+     * keeps the product's day: a product first paid on the 31st ends on the
+     * 28th in February and on the 31st again in March, rather than drifting to
+     * the 28th for good. Otherwise (a first payment, or after a lapse) it
+     * starts now, and today becomes its day.
+     *
+     * @return array{0: Carbon, 1: Carbon, 2: int} start, end, day of the month
      */
     public static function nextPeriod(Product $product, ?Carbon $now = null): array
     {
         $now ??= now();
-        $start = $product->listed_until && $product->listed_until->gt($now) ? $product->listed_until->copy() : $now->copy();
 
-        return [$start, $start->copy()->addMonthNoOverflow()];
+        if ($product->listed_until && $product->listed_until->gt($now)) {
+            $start = $product->listed_until->copy();
+            $day = $product->listing_anchor_day ?: $start->day;
+            $end = $start->copy()->addMonthNoOverflow();
+            $end->day(min($day, $end->daysInMonth));
+
+            return [$start, $end, $day];
+        }
+
+        $start = $now->copy();
+
+        return [$start, $start->copy()->addMonthNoOverflow(), $start->day];
     }
 
     /** The tailor's products with their state, newest first. */
@@ -162,8 +178,8 @@ class ListingFees
             $products = Product::whereIn('id', $payment->product_ids)->where('tailor_id', $payment->tailor_id)->lockForUpdate()->get();
 
             foreach ($products as $product) {
-                [$start, $end] = self::nextPeriod($product);
-                $product->forceFill(['listed_until' => $end])->save();
+                [$start, $end, $day] = self::nextPeriod($product);
+                $product->forceFill(['listed_until' => $end, 'listing_anchor_day' => $day])->save();
                 ListingPeriod::create([
                     'listing_payment_id' => $payment->id,
                     'product_id' => $product->id,
@@ -197,13 +213,13 @@ class ListingFees
         }
 
         $now = now();
-        $endingSoon = Product::whereNotNull('tailor_id')
+        $endingSoon = Product::whereHas('tailor', fn ($t) => $t->ableToTakeWork())
             ->where('listed_until', '>', $now)
             ->where('listed_until', '<=', $now->copy()->addDays(self::RENEW_WITHIN_DAYS))
             ->where(fn ($q) => $q->whereNull('listing_reminded_for')->orWhereColumn('listing_reminded_for', '<>', 'listed_until'))
             ->get();
 
-        $lapsed = Product::whereNotNull('tailor_id')
+        $lapsed = Product::whereHas('tailor', fn ($t) => $t->ableToTakeWork())
             ->where('listed_until', '<=', $now)
             ->where(fn ($q) => $q->whereNull('listing_lapse_told_for')->orWhereColumn('listing_lapse_told_for', '<>', 'listed_until'))
             ->get();

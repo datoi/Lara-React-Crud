@@ -1429,7 +1429,7 @@
     },
     "listingFees": {
         "title": "Monthly listing fees",
-        "intro": "Each product is on sale for ₾{{fee}} a month, counted from the day it was uploaded. You can renew up to {{days}} days before a month ends; an unpaid product leaves the shop and returns as soon as it's paid.",
+        "intro": "Each product is on sale for ₾{{fee}} a month. Its months run from its first payment (normally the day it was uploaded) and end on the same day each month. You can renew up to {{days}} days before a month ends; an unpaid product leaves the shop and returns as soon as it's paid.",
         "state_unpaid": "Not on sale — unpaid",
         "state_active": "On sale until {{date}}",
         "state_due_soon": "On sale until {{date}} — renew",
@@ -1447,7 +1447,9 @@
         "errorNothingDue": "Nothing is due right now.",
         "paidBody": "Payment received. Your products are on sale for another month.",
         "backToDashboard": "Back to your dashboard",
-        "paymentLabel": "Payment"
+        "paymentLabel": "Payment",
+        "added": "Product added",
+        "addedNeedsPayment": "It goes on sale once its first month is paid, below."
     },
     "measurementGuide": {
         "title": "Measurement Guide",

@@ -15,6 +15,8 @@ return new class extends Migration
         Schema::table('products', function (Blueprint $table) {
             // On sale while this is in the future (when fees are on).
             $table->timestamp('listed_until')->nullable()->index();
+            // The day of the month its months end on, kept through short months.
+            $table->unsignedTinyInteger('listing_anchor_day')->nullable();
             // The listed_until each SMS was sent for, so each goes once per month.
             $table->timestamp('listing_reminded_for')->nullable();
             $table->timestamp('listing_lapse_told_for')->nullable();
@@ -54,7 +56,7 @@ return new class extends Migration
         Schema::dropIfExists('listing_payments');
         Schema::table('products', function (Blueprint $table) {
             $table->dropIndex(['listed_until']);
-            $table->dropColumn(['listed_until', 'listing_reminded_for', 'listing_lapse_told_for']);
+            $table->dropColumn(['listed_until', 'listing_anchor_day', 'listing_reminded_for', 'listing_lapse_told_for']);
         });
     }
 };

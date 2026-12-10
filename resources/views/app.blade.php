@@ -9,6 +9,8 @@
         <meta name="kere-shop" content="{{ \App\Models\Product::shopIsOpen() ? 'open' : 'closed' }}">
         {{-- The delivery fee for new orders, in lari (config app.shipping_cost). --}}
         <meta name="kere-delivery-fee" content="{{ (int) config('app.shipping_cost') }}">
+        {{-- Whether tailors pay monthly listing fees (config app.listing_fees_on). --}}
+        <meta name="kere-listing-fees" content="{{ \App\Services\ListingFees::enabled() ? 'on' : 'off' }}">
 
         <!-- Default SEO. Georgian, because link previews (Facebook, WhatsApp, Messenger)
              read these tags without running the app. -->

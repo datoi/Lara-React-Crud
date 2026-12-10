@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/button';
 import { getAuthToken } from '../../hooks/useAuth';
 import { MEASUREMENT_FIELDS, knownKeys, measurementLabelKey } from '../../lib/measurements';
+import { listingFeesOn } from '../../lib/listingFees';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -350,10 +351,18 @@ export function AddProductModal({ onClose, onCreated, editProduct, onUpdated }: 
                                 <Check className="w-8 h-8 text-white" />
                             </motion.div>
                             <p className="font-bold text-slate-900">
-                                {isEdit ? t('tailorComponents.productUpdated') : t('tailorComponents.productPublished')}
+                                {isEdit
+                                    ? t('tailorComponents.productUpdated')
+                                    : listingFeesOn()
+                                      ? t('listingFees.added')
+                                      : t('tailorComponents.productPublished')}
                             </p>
                             <p className="text-sm text-slate-500">
-                                {isEdit ? t('tailorComponents.productUpdatedDesc') : t('tailorComponents.productPublishedDesc')}
+                                {isEdit
+                                    ? t('tailorComponents.productUpdatedDesc')
+                                    : listingFeesOn()
+                                      ? t('listingFees.addedNeedsPayment')
+                                      : t('tailorComponents.productPublishedDesc')}
                             </p>
                         </motion.div>
                     )}

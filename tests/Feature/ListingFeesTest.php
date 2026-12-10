@@ -233,3 +233,43 @@ it('texts each tailor once before a month ends and once when products lapse', fu
     $this->artisan('listings:remind')->assertSuccessful();
     Queue::assertPushed(SendSms::class, 2);
 });
+
+it('ends each month on the product\'s own day, through short months', function () {
+    config()->set('app.listing_fees_on', true);
+    [$tailor, $token] = lfTailor();
+    $product = lfProduct($tailor);
+
+    $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-31 10:00:00'));
+    lfCallback(lfCheckout($token));
+    expect($product->fresh()->listed_until->toDateTimeString())->toBe('2027-02-28 10:00:00')
+        ->and($product->fresh()->listing_anchor_day)->toBe(31);
+
+    // Renewed early, February's short month does not move it to the 28th for good.
+    $this->travelTo(Illuminate\Support\Carbon::parse('2027-02-26 09:00:00'));
+    lfCallback(lfCheckout($token));
+    expect($product->fresh()->listed_until->toDateTimeString())->toBe('2027-03-31 10:00:00');
+
+    $this->travelTo(Illuminate\Support\Carbon::parse('2027-03-29 09:00:00'));
+    lfCallback(lfCheckout($token));
+    expect($product->fresh()->listed_until->toDateTimeString())->toBe('2027-04-30 10:00:00');
+});
+
+it('does not text a tailor who cannot take work', function () {
+    config()->set('app.listing_fees_on', true);
+    [$suspended] = lfTailor(['is_suspended' => true]);
+    [$pending] = lfTailor(['approval_status' => 'pending']);
+    lfListedUntil(lfProduct($suspended), now()->addDay());
+    lfListedUntil(lfProduct($pending), now()->subHour());
+
+    $this->artisan('listings:remind')->assertSuccessful();
+
+    Queue::assertNothingPushed();
+});
+
+it('states in the page shell whether listing fees are on', function () {
+    config()->set('app.listing_fees_on', false);
+    $this->get('/')->assertSee('<meta name="kere-listing-fees" content="off">', false);
+
+    config()->set('app.listing_fees_on', true);
+    $this->get('/')->assertSee('<meta name="kere-listing-fees" content="on">', false);
+});

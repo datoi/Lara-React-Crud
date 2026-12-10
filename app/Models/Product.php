@@ -35,7 +35,7 @@ class Product extends Model
      * Listing-fee bookkeeping (App\Services\ListingFees): set only by a paid
      * listing fee, never by a request, and not part of a public product.
      */
-    protected $hidden = ['listed_until', 'listing_reminded_for', 'listing_lapse_told_for'];
+    protected $hidden = ['listed_until', 'listing_anchor_day', 'listing_reminded_for', 'listing_lapse_told_for'];
 
     public function category(): BelongsTo
     {
