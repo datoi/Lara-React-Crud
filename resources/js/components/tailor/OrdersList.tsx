@@ -77,8 +77,8 @@ export interface TailorOrder {
     order_number: string;
     order_type: 'marketplace' | 'custom' | 'remodel';
     status: 'pending' | 'processing' | 'finished' | 'shipped' | 'delivered' | 'cancelled';
-    subtotal: number;
-    total: number;
+    /** The order's total; on a remodel, the tailor's own estimate (null when they never sent one) */
+    total: number | null;
     created_at: string;
     /** Calendar day (`YYYY-MM-DD`) the customer would like it ready by */
     needed_by: string | null;
@@ -460,13 +460,15 @@ function OrderDetailModal({ order, onClose, onStatusChange, onOrderUpdated, curr
                         )}
 
                         {/* Pricing */}
-                        <div className="bg-slate-900 rounded-xl p-4 text-white">
-                            <div className="space-y-1.5 text-sm">
-                                <div className="flex justify-between font-bold text-white">
-                                    <span>{t('tailorComponents.total')}</span><span>₾{order.total}</span>
+                        {order.total !== null && (
+                            <div className="bg-slate-900 rounded-xl p-4 text-white">
+                                <div className="space-y-1.5 text-sm">
+                                    <div className="flex justify-between font-bold text-white">
+                                        <span>{t('tailorComponents.total')}</span><span>₾{order.total}</span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
 
                         {/* Action buttons */}
                         {onStatusChange && !isFinal && (
@@ -648,7 +650,7 @@ export function OrdersList({ orders, onStatusChange, onOrderUpdated }: OrdersLis
                                     <p className="text-xs text-slate-500 truncate mb-3">{productLabel}</p>
                                     <div className="flex items-center justify-between">
                                         <div>
-                                            <span className="text-sm font-bold text-slate-900">₾{order.total}</span>
+                                            {order.total !== null && <span className="text-sm font-bold text-slate-900">₾{order.total}</span>}
                                             <span className="text-xs text-slate-400 ml-2">{dateLabel}</span>
                                         </div>
                                         <div className="flex items-center gap-2">
@@ -729,7 +731,7 @@ export function OrdersList({ orders, onStatusChange, onOrderUpdated }: OrdersLis
                                                     {statusLabel}
                                                 </span>
                                             </td>
-                                            <td className="px-4 sm:px-6 py-4 text-sm font-bold text-slate-900">₾{order.total}</td>
+                                            <td className="px-4 sm:px-6 py-4 text-sm font-bold text-slate-900">{order.total !== null ? `₾${order.total}` : '—'}</td>
                                             <td className="px-4 sm:px-6 py-4 text-sm text-slate-500 hidden lg:table-cell">{dateLabel}</td>
                                             <td className="px-4 sm:px-6 py-4">
                                                 <div className="flex items-center gap-2">

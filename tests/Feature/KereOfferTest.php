@@ -331,3 +331,22 @@ test('Kere cannot write to a tailor an order does not have yet', function () {
         ->assertStatus(422)->assertJsonPath('code', 'no_tailor');
     expect(Message::count())->toBe(0);
 });
+
+test('the tailor sees their own estimate as the price, never Kere\'s offer', function () {
+    $s = offerWithEstimate();
+    sendOffer($s)->assertOk();
+    answerOffer($s, 'accept')->assertOk();
+
+    $orders = $this->withToken($s['tailorToken'])->getJson('/api/tailor/orders')->assertOk()
+        ->assertJsonPath('orders.0.total', 80);
+    expect($orders->json('orders.0'))->not->toHaveKeys(['subtotal', 'shipping']);
+
+    $alert = (new App\Mail\NewOrderAlert($s['order']->fresh(), $s['customer']))->render();
+    expect($alert)->toContain('₾80.00')->not->toContain('₾115.00')->not->toContain('₾100.00');
+
+    // A tailor given the order without an estimate of their own sees no price.
+    [$other, $otherToken] = offerTailor(['last_name' => 'Otheradze']);
+    $this->withToken($s['adminToken'])->patchJson("/api/admin/orders/{$s['order']->id}/assign", ['tailor_id' => $other->id])->assertOk();
+    $this->withToken($otherToken)->getJson('/api/tailor/orders')->assertOk()
+        ->assertJsonPath('orders.0.total', null);
+});

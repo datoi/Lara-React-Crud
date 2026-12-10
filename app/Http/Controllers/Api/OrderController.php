@@ -541,7 +541,7 @@ class OrderController extends Controller
         // A marketplace order becomes the tailor's once it is paid (terms §6):
         // before that it is a basket the customer has not settled, and showing
         // it let a tailor start work nobody had paid for.
-        $orders = Order::with(['user', 'items.product'])
+        $orders = Order::with(['user', 'items.product', 'tailorRequests'])
             ->where('tailor_id', $user->id)
             ->releasedToTailor()
             ->latest()
@@ -870,7 +870,7 @@ class OrderController extends Controller
             }
         }
 
-        return response()->json(['order' => $this->formatOrder($order->fresh(['user', 'items.product']))]);
+        return response()->json(['order' => $this->formatOrder($order->fresh(['user', 'items.product', 'tailorRequests']))]);
     }
 
     // ─── POST /api/tailor/orders/{id}/received ───────────────────────────────
@@ -909,7 +909,7 @@ class OrderController extends Controller
         }
         KereNotification::aboutOrder($order->user_id, $order, 'order_status', 'სამოსი მკერავთანაა', $body);
 
-        return response()->json(['order' => $this->formatOrder($order->fresh(['user', 'items.product']))]);
+        return response()->json(['order' => $this->formatOrder($order->fresh(['user', 'items.product', 'tailorRequests']))]);
     }
 
     // ─── POST /api/tailor/orders/{id}/due-date ───────────────────────────────
@@ -942,7 +942,7 @@ class OrderController extends Controller
         }
         KereNotification::aboutOrder($order->user_id, $order, 'order_status', 'ახალი ვადის შეთავაზება', $body);
 
-        return response()->json(['order' => $this->formatOrder($order->fresh(['user', 'items.product']))]);
+        return response()->json(['order' => $this->formatOrder($order->fresh(['user', 'items.product', 'tailorRequests']))]);
     }
 
     /**
@@ -962,7 +962,7 @@ class OrderController extends Controller
             return response()->json(['message' => 'Your account is pending approval.', 'code' => 'pending_approval'], 403);
         }
 
-        return Order::with(['user', 'items.product'])
+        return Order::with(['user', 'items.product', 'tailorRequests'])
             ->where('id', $id)
             ->where('tailor_id', $user->id)
             ->releasedToTailor()
@@ -978,9 +978,8 @@ class OrderController extends Controller
             'order_number' => $order->order_number,
             'order_type' => $order->order_type,
             'status' => $order->status,
-            'subtotal' => $order->subtotal,
-            'shipping' => $order->shipping,
-            'total' => $order->total,
+            // The tailor's own price, never Kere's (Order::priceForTailor).
+            'total' => $order->priceForTailor(),
             'created_at' => $order->created_at?->toDateString(),
             'needed_by' => $order->needed_by?->toDateString(),
             'payment_status' => $order->payment_status,

@@ -168,6 +168,32 @@ class Order extends Model
         ];
     }
 
+    /**
+     * The price the assigned tailor is shown. On a remodel Kere may price its
+     * offer above the tailor's estimate (terms §8); the margin is Kere's, so
+     * the tailor sees only what they asked: their own estimate for this order
+     * (owner's rule, 2026-12-10: remodels only). A remodel the tailor never
+     * estimated (an admin reassigned it) shows no price, rather than Kere's.
+     * Every other order shows its total as before.
+     */
+    public function priceForTailor(): ?float
+    {
+        if ($this->order_type !== 'remodel') {
+            return (float) $this->total;
+        }
+
+        if (! $this->tailor_id) {
+            return null;
+        }
+
+        $mine = $this->tailorRequests
+            ->where('tailor_id', $this->tailor_id)
+            ->sortByDesc(fn ($r) => [$r->status === 'accepted', $r->id])
+            ->first();
+
+        return $mine?->offered_price !== null ? (float) $mine->offered_price : null;
+    }
+
     /** Withdraw Kere's offer: declined by the customer, or its tailor dropped out. */
     public function clearOffer(): void
     {

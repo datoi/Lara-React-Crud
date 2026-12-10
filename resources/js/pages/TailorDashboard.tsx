@@ -120,7 +120,7 @@ export default function TailorDashboard() {
     };
 
     // ─── Stats ────────────────────────────────────────────────────────────────
-    const revenue      = orders.reduce((sum, o) => sum + o.total, 0);
+    const revenue      = orders.reduce((sum, o) => sum + (o.total ?? 0), 0);
     const activeOrders = orders.filter(o => !['delivered', 'cancelled'].includes(o.status)).length;
     const stats = { revenue, activeOrders, productsListed: products.length, avgRating, reviewsCount };
 

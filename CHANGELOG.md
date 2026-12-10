@@ -6,6 +6,22 @@ Kere deploys continuously from `main`, so entries are dated (`YYYY-MM-DD`) rathe
 
 Until 2026-10-04 this history lived in the README as its "Project Evolution & Logic Log". It moved here with its wording intact, except that entries are now strictly newest first, headings share one style, and five "the entry above/below" references now name the entry they mean, since the new order would have made them wrong.
 
+## 2026-12-10 — On a remodel, the tailor sees their own price, never Kere's
+
+**What was done** (owner's request, for remodels only: Kere may price its offer above a tailor's estimate, and the tailor should not learn that):
+- `Order::priceForTailor()` is the one rule for the price a tailor is shown. On a remodel it is the tailor's own estimate for that order (the accepted one first), so Kere's margin never shows; when the tailor never estimated it (an admin reassigned it to them) there is no price, rather than Kere's. Marketplace and design orders show their total as before.
+- The tailor's order list and detail (`formatOrder`: `total`; `subtotal` and `shipping`, which nothing read, are no longer sent), the dashboard's "total order value", and the new-order email (`NewOrderAlert`) all use it. Without a price, the order detail leaves out the price box, the phone card shows none and the table shows "—".
+- No notification or SMS to a tailor names an amount, so nothing else changed.
+
+**Verified**
+- New test in `KereOfferTest`: estimate ₾80, Kere's offer ₾100 (₾115 with delivery), accepted; `/api/tailor/orders` answers `total` 80 with no `subtotal` or `shipping`; the email shows ₾80.00 and neither ₾100.00 nor ₾115.00; a tailor reassigned the order without an estimate gets `total` null.
+- `php artisan test`: 671 passed, 1 skipped. `npm run typecheck` clean, `npx eslint` on the two changed files clean, `npm run build` succeeds.
+
+**Not covered / Noticed**
+- The dashboard change (hiding the price when there is none) was not driven in a browser.
+- Design orders (paused) still show the tailor Kere's total; the owner limited this to remodels.
+- A tailor's chat with Kere is free text: an admin must not quote Kere's price there.
+
 ## 2026-12-10 — Listing fees: review fixes before deploying
 
 **What was done** (review of the listing-fee commit, still switched off):

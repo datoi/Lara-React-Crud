@@ -15,8 +15,10 @@
   <div class="row"><span class="label">შეკვეთა</span><span class="value">{{ $order->order_number }}</span></div>
   <div class="row"><span class="label">ტიპი</span><span class="value">{{ ['marketplace' => 'მარკეტპლეისი', 'custom' => 'ინდივიდუალური დიზაინი', 'remodel' => 'გადაკეთება'][$order->order_type] ?? $order->order_type }}</span></div>
   <div class="row"><span class="label">მომხმარებელი</span><span class="value">{{ trim(($customer->first_name ?? '') . ' ' . ($customer->last_name ?? '')) ?: $customer->name }}</span></div>
-  @if($order->total > 0)
-  <div class="row"><span class="label">ჯამი</span><span class="value">₾{{ number_format($order->total, 2) }}</span></div>
+  {{-- The tailor's own price, never Kere's (Order::priceForTailor). --}}
+  @php($tailorPrice = $order->priceForTailor())
+  @if($tailorPrice > 0)
+  <div class="row"><span class="label">ჯამი</span><span class="value">₾{{ number_format($tailorPrice, 2) }}</span></div>
   @endif
 
   <p style="margin-top:20px">შეკვეთის სამართავად გადადით <a href="{{ config('app.url') }}/tailor-dashboard">მკერავის პანელზე</a>.</p>
