@@ -19,7 +19,7 @@ Until 2026-10-04 this history lived in the README as its "Project Evolution & Lo
 
 **Not covered / Noticed:**
 - Not deployed. The headers cannot be seen on production until it is.
-- SVGs uploaded before this change, if any, are still served inline from `/storage/designs/`. Checking needs a look at the volume (`railway ssh`, `ls /app/storage/app/public/designs/*.svg`).
+- No SVG had been uploaded before this change: the owner searched the production volume (`find /app/storage/app/public -iname '*.svg'` over `railway ssh`) and it found none.
 - Files under `public/` (built assets, uploads) are served by PHP's built-in server without passing through Laravel, so they carry none of these headers. HSTS from any page still covers the whole site.
 - Open from the check, for the owner: PHP 8.2's security support ends 2026-12-31 (the Dockerfile's base image); the site is reachable directly at its `*.up.railway.app` address, skipping Cloudflare; there is no DMARC record for kereforyou.com; unused secrets (`MAIL_PASSWORD`, Redis) are still set in Railway and `LOG_LEVEL` is `debug`; `?min_price=abc` on `/api/products` answers 500 instead of a validation error.
 
