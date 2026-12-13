@@ -17,7 +17,7 @@ import { useProductData } from '../hooks/useProductData';
 import { customOrdersOpen } from '../lib/customOrders';
 import type { DesignConfiguration } from '../types/customizer';
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'application/pdf', 'image/svg+xml'];
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
 // ─── Flow state ───────────────────────────────────────────────────────────────
@@ -276,7 +276,7 @@ function UploadPanel({
                     <input
                         ref={inputRef}
                         type="file"
-                        accept=".jpg,.jpeg,.png,.pdf,.svg"
+                        accept=".jpg,.jpeg,.png,.pdf"
                         className="hidden"
                         onChange={e => {
                             const file = e.target.files?.[0];

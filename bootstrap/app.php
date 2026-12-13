@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO,
         );
         $middleware->append(\App\Http\Middleware\UseCloudflareVisitorIp::class);
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
         // Flitt posts the customer back with no CSRF token. The route renders
         // the app shell and nothing more — the payment itself is confirmed

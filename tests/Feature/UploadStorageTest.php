@@ -128,3 +128,22 @@ test('the s3 adapter is actually installed', function () {
     // Without it every disk above fails at runtime, not at deploy.
     expect(class_exists(League\Flysystem\AwsS3V3\AwsS3V3Adapter::class))->toBeTrue();
 });
+
+test('a customer cannot upload an SVG, which could carry script onto the site', function () {
+    Storage::fake('public');
+    config()->set('filesystems.uploads_disk', 'public');
+
+    [, $token] = uploader('customer');
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';
+
+    $this->withToken($token)->postJson('/api/uploads', [
+        'file' => UploadedFile::fake()->createWithContent('design.svg', $svg),
+    ])->assertStatus(422)->assertJsonValidationErrors('file');
+
+    expect(Storage::disk('public')->allFiles())->toBeEmpty();
+
+    // The kinds a customer does send still go through.
+    $this->withToken($token)->postJson('/api/uploads', [
+        'file' => UploadedFile::fake()->create('sketch.pdf', 40, 'application/pdf'),
+    ])->assertStatus(201);
+});

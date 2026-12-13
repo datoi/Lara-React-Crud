@@ -28,32 +28,26 @@ class UploadController extends Controller
      *
      * Named by its content, never by the name the browser sent: validation
      * checks what the file is, so a page called `x.html` that starts like a PNG
-     * is stored, and served, as a PNG. An SVG can carry script, so it is served
-     * as a download rather than opened in place; inside an <img>, where scripts
-     * never run, it still shows.
+     * is stored, and served, as a PNG. No upload route takes SVG: it can carry
+     * script, and production serves uploads from the site's own address
+     * (CLAUDE.md §12), where that script would run.
      */
     private function storePublic(UploadedFile $file, string $folder): string
     {
         $disk = config('filesystems.uploads_disk');
-        $extension = $file->extension();
-        $options = ['disk' => $disk, 'visibility' => 'public'];
 
-        if ($extension === 'svg') {
-            $options['ContentDisposition'] = 'attachment';
-        }
-
-        $path = $file->storeAs($folder, Str::uuid().'.'.$extension, $options);
+        $path = $file->storeAs($folder, Str::uuid().'.'.$file->extension(), ['disk' => $disk, 'visibility' => 'public']);
 
         // Asked of the disk rather than assembled from APP_URL: the same code
         // then returns a /storage path locally and a bucket URL in production.
         return Storage::disk($disk)->url($path);
     }
 
-    // POST /api/uploads — customer design file or remodel photo (jpg, png, webp, pdf, svg, max 10 MB)
+    // POST /api/uploads — customer design file or remodel photo (jpg, png, webp, pdf, max 10 MB)
     public function design(Request $request)
     {
         $request->validate([
-            'file' => 'required|file|mimes:jpg,jpeg,png,webp,pdf,svg|max:10240',
+            'file' => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
         ]);
 
         return response()->json([
