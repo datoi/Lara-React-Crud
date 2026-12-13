@@ -5,6 +5,7 @@ import { HeroSection } from '../components/landing/HeroSection';
 import { FeaturesSection } from '../components/landing/FeaturesSection';
 import { HowItWorksSection } from '../components/landing/HowItWorksSection';
 import { SizeFitSection } from '../components/landing/SizeFitSection';
+import { MarketplaceCarousel } from '../components/landing/MarketplaceCarousel';
 import { GuaranteeSection } from '../components/landing/GuaranteeSection';
 import { CTASection } from '../components/landing/CTASection';
 import { FAQSection } from '../components/landing/FAQSection';
@@ -39,6 +40,7 @@ export default function Landing() {
             <NewsletterPopup />
             <Navigation />
             <HeroSection />
+            <MarketplaceCarousel />
             <BrandStorySection />
             <FeaturesSection />
             <HowItWorksSection />

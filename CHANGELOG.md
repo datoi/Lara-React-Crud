@@ -6,16 +6,16 @@ Kere deploys continuously from `main`, so entries are dated (`YYYY-MM-DD`) rathe
 
 Until 2026-10-04 this history lived in the README as its "Project Evolution & Logic Log". It moved here with its wording intact, except that entries are now strictly newest first, headings share one style, and five "the entry above/below" references now name the entry they mean, since the new order would have made them wrong.
 
-## 2026-12-14 — Marketplace strip taken off the home page for a recording
+## 2026-12-14 — Marketplace strip taken off the home page for a recording, then put back
 
 **What was done**
-- The owner asked to hide the marketplace strip (`MarketplaceCarousel`) from the home page so they could record the page scrolling without it. It will be restored later the same day. `Landing.tsx` no longer renders it. The component itself is unchanged, and so are the shop, the header's Marketplace menu and `/marketplace`.
+- The owner asked to hide the marketplace strip (`MarketplaceCarousel`) from the home page so they could record the page scrolling without it. `Landing.tsx` stopped rendering it, then was restored exactly as before the same day, once the recording was done. The component itself is unchanged, and so are the shop, the header's Marketplace menu and `/marketplace`.
 
 **Verified**
-- `npm run typecheck`, `npx eslint resources/js/pages/Landing.tsx`, `npm run build`. Home page checked in headless Chrome.
+- `npm run typecheck`, `npx eslint resources/js/pages/Landing.tsx`, `npm run build`. Home page checked in headless Chrome with the strip hidden (ka 390px, en 1280px: no `#categories` section, no console errors, no overflow), and again after it was restored.
 
 **Not covered / Noticed**
-- While the strip is hidden, the footer's "Categories" link (`/#categories`) has no section to scroll to. The header's Marketplace menu and the closing section's shop button still show, because the shop is open.
+- While the strip was hidden, the footer's "Categories" link (`/#categories`) had no section to scroll to. The header's Marketplace menu and the closing section's shop button stayed visible, because the shop is open.
 
 ## 2026-12-13 — Security check: SVG uploads refused, browser security headers added
 
